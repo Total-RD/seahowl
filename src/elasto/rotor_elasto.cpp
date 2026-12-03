@@ -285,6 +285,26 @@ double RotorNacelleAssemblyElasto::get_axial_torque() const {
     return react_torque.x();
 }
 
+double RotorNacelleAssemblyElasto::get_shaft_torque_y() const {
+    // get reaction torque from all blades linked to hub
+    // those links are already in the hub body reference frame
+    auto react_torque = Vector3d(0.0, 0.0, 0.0);
+    for (auto& blade : rotor->blades) {
+        react_torque += blade->link_blade->get_reaction_torque();
+    }
+    return react_torque.y();
+}
+
+double RotorNacelleAssemblyElasto::get_shaft_torque_z() const {
+    // get reaction torque from all blades linked to hub
+    // those links are already in the hub body reference frame
+    auto react_torque = Vector3d(0.0, 0.0, 0.0);
+    for (auto& blade : rotor->blades) {
+        react_torque += blade->link_blade->get_reaction_torque();
+    }
+    return react_torque.z();
+}
+
 void RotorNacelleAssemblyElasto::accumulate_electrical_torque(double torque) {
     rotor->body_hub->accumulate_torque_internals(Vector3d(-torque, 0.0, 0.0), true);
     body_shaft->accumulate_torque_internals(Vector3d(torque, 0.0, 0.0), true);
@@ -322,3 +342,15 @@ void RotorNacelleAssemblyElasto::attach_rna_to_node(const NodeElasto& node) {
     is_mounted = true;
     link_rna->initialize(*actuator_yaw->body_controller, node);
 }
+
+bool RotorNacelleAssemblyElasto::is_fixed() const {
+    return rotor_locked;
+}
+
+void RotorNacelleAssemblyElasto::set_fixed(bool is_fixed) {
+    // Lock only the rotor spin (roll) DOF of the hub-shaft revolute joint, so structural
+    // loads still flow from the hub through the shaft into the tower.
+    link_shaft_hub->set_constraints(true, true, true, is_fixed, true, true);
+    rotor_locked = is_fixed;
+}
+
